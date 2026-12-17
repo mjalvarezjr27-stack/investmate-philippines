@@ -9,37 +9,48 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#f1f5f4;color:#172638}
 header{background:#10243b;color:white;padding:22px}
-header h2{color:#55d6a1;margin:0}
-main{max-width:650px;margin:auto;padding:18px}
-.card{background:white;padding:20px;border-radius:15px;margin:15px 0;box-shadow:0 3px 15px #0001}
-input{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:8px}
-button{background:#16865f;color:white;border:0;padding:13px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 2px}
+header h2{margin:0;color:#55d6a1}
+main{max-width:700px;margin:auto;padding:16px}
+.card{background:white;padding:20px;border-radius:14px;margin:14px 0;box-shadow:0 3px 15px #0001}
+input,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:8px}
+button{background:#16865f;color:white;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;margin:4px;cursor:pointer}
 .secondary{background:#10243b}
 .danger{background:#b83232}
-.hidden{display:none}
-.balance{background:#10243b;color:white;padding:25px;border-radius:15px}
-.balance h1{font-size:32px;color:#55d6a1}
-.plan{border:1px solid #ddd;padding:15px;border-radius:12px;margin:12px 0}
+.hidden{display:none!important}
+.balance{background:#10243b;color:white;padding:24px;border-radius:14px}
+.balance h1{color:#55d6a1;font-size:32px}
+.plan{border:1px solid #ddd;padding:15px;border-radius:10px;margin:12px 0}
+.stat{display:inline-block;background:#e5f5ed;padding:14px;border-radius:10px;margin:4px}
 small{color:#718096}
 .notice{font-size:12px;color:#718096;text-align:center;margin:25px 0}
-.stat{display:inline-block;background:#e5f5ed;padding:15px;border-radius:10px;margin:5px}
+.item{border-bottom:1px solid #eee;padding:12px 0;overflow-wrap:anywhere}
+h2,h3{margin-top:8px}
 </style>
 </head>
 <body>
 
 <header>
 <h2>InvestMate PH</h2>
-<small style="color:white">YOUR DEMO INVESTMENT PLATFORM</small>
+<small style="color:white">DEMO INVESTMENT PLATFORM</small>
 </header>
 
 <main>
 
 <section id="home" class="card">
 <h2>Welcome to InvestMate PH!</h2>
-<p>Choose your account type.</p>
+<p>Explore our demonstration investment platform.</p>
 <button onclick="show('investorLogin')">Investor Login</button>
 <button class="secondary" onclick="show('register')">Create Account</button>
 <button class="secondary" onclick="show('adminLogin')">Admin Login</button>
+</section>
+
+<section id="register" class="card hidden">
+<h2>Investor Registration</h2>
+<input id="regName" placeholder="Full name">
+<input id="regEmail" type="email" placeholder="Email address">
+<input id="regPassword" type="password" placeholder="Password (minimum 6 characters)">
+<button onclick="register()">Register</button>
+<button class="secondary" onclick="show('home')">Back</button>
 </section>
 
 <section id="investorLogin" class="card hidden">
@@ -50,30 +61,21 @@ small{color:#718096}
 <button class="secondary" onclick="show('home')">Back</button>
 </section>
 
-<section id="register" class="card hidden">
-<h2>Create Investor Account</h2>
-<input id="regName" placeholder="Full name">
-<input id="regEmail" type="email" placeholder="Email address">
-<input id="regPassword" type="password" placeholder="Create password">
-<button onclick="register()">Register</button>
-<button class="secondary" onclick="show('home')">Back</button>
-</section>
-
 <section id="adminLogin" class="card hidden">
-<h2>Administrator Login</h2>
-<p>Admin access only.</p>
-<input id="adminUser" placeholder="Admin username">
-<input id="adminPass" type="password" placeholder="Admin password">
+<h2>Admin Login</h2>
+<input id="adminUser" placeholder="Username">
+<input id="adminPass" type="password" placeholder="Password">
 <button onclick="adminLogin()">Login as Admin</button>
 <button class="secondary" onclick="show('home')">Back</button>
 </section>
 
 <section id="investorDashboard" class="hidden">
 <h2 id="welcome"></h2>
+
 <div class="balance">
-<small style="color:white">DEMO PORTFOLIO VALUE</small>
+<small style="color:white">SAMPLE PORTFOLIO VALUE</small>
 <h1>₱25,000.00</h1>
-<p>Illustrative balance only</p>
+<p>Illustrative demo balance only</p>
 </div>
 
 <div class="card">
@@ -102,28 +104,52 @@ small{color:#718096}
 </div>
 
 <div class="card">
-<h3>Transactions</h3>
-<p>No real transactions recorded.</p>
-<p>Demo account only.</p>
+<h3>Investment Calculator</h3>
+<p>Estimate hypothetical compound growth.</p>
+<label>Starting Amount (₱)</label>
+<input id="calcAmount" type="number" min="1" placeholder="Example: 10000">
+<label>Illustrative Annual Rate (%)</label>
+<input id="calcRate" type="number" min="0" step="0.1" placeholder="Example: 5">
+<label>Period (Years)</label>
+<input id="calcYears" type="number" min="1" max="100" placeholder="Example: 3">
+<button onclick="calculateInvestment()">Calculate</button>
+<div id="calcResult" class="hidden">
+<hr>
+<p id="principal"></p>
+<p id="earnings"></p>
+<h3 id="totalValue"></h3>
 </div>
+<small>Hypothetical calculation only. Not a forecast or promise of returns.</small>
+</div>
+
+<div class="card">
+<h3>Demo Deposit Request</h3>
+<input id="depositAmount" type="number" min="1" placeholder="Amount in pesos">
+<button onclick="makeRequest('Deposit')">Submit Demo Request</button>
+</div>
+
+<div class="card">
+<h3>Demo Withdrawal Request</h3>
+<input id="withdrawAmount" type="number" min="1" placeholder="Amount in pesos">
+<button onclick="makeRequest('Withdrawal')">Submit Demo Request</button>
+</div>
+
+<div class="card">
+<h3>My Request History</h3>
+<div id="myRequests">No requests yet.</div>
+</div>
+
 <button class="danger" onclick="logout()">Logout</button>
 </section>
 
 <section id="adminDashboard" class="hidden">
 <h2>Admin Dashboard</h2>
-<div class="card">
-<h3>Platform Overview</h3>
-<div class="stat">
-<b id="totalUsers">0</b><br>Registered Users
-</div>
-<div class="stat">
-<b>3</b><br>Demo Plans
-</div>
-</div>
 
 <div class="card">
-<h3>Registered Investors</h3>
-<div id="userList">No registered users yet.</div>
+<h3>Platform Overview</h3>
+<div class="stat"><b id="totalUsers">0</b><br>Investors</div>
+<div class="stat"><b>3</b><br>Demo Plans</div>
+<div class="stat"><b id="totalRequests">0</b><br>Requests</div>
 </div>
 
 <div class="card">
@@ -131,19 +157,34 @@ small{color:#718096}
 <p>Starter – ₱1,000</p>
 <p>Growth – ₱5,000</p>
 <p>Premium – ₱10,000</p>
-<small>Demo plans only. No real investments.</small>
+<small>Sample plans only. No money is collected.</small>
 </div>
+
+<div class="card">
+<h3>Registered Investors</h3>
+<div id="userList">No registered investors yet.</div>
+</div>
+
+<div class="card">
+<h3>Deposit and Withdrawal Requests</h3>
+<div id="requestList">No requests yet.</div>
+</div>
+
+<button onclick="refreshAdmin()">Refresh Reports</button>
 <button class="danger" onclick="logout()">Admin Logout</button>
 </section>
 
 <p class="notice">
-DEMO ONLY. No real deposits, withdrawals, investments, or guaranteed earnings.
+DEMO ONLY. No real investments, deposits, withdrawals, or guaranteed earnings.
 This prototype uses browser storage and is not secure for real investor accounts.
+Do not enter real passwords or sensitive personal information.
 </p>
 
 </main>
 
 <script>
+let currentInvestor = null;
+
 function show(id){
 document.querySelectorAll('main section').forEach(s=>{
 s.classList.add('hidden');
@@ -153,6 +194,10 @@ document.getElementById(id).classList.remove('hidden');
 
 function getUsers(){
 return JSON.parse(localStorage.getItem('investmateUsers')||'[]');
+}
+
+function getRequests(){
+return JSON.parse(localStorage.getItem('investmateRequests')||'[]');
 }
 
 function register(){
@@ -168,17 +213,17 @@ if(password.length<6){
 alert('Password must be at least 6 characters.');
 return;
 }
-
 let users=getUsers();
 if(users.some(u=>u.email===email)){
 alert('Email already registered.');
 return;
 }
-
 users.push({name,email,password});
 localStorage.setItem('investmateUsers',JSON.stringify(users));
-
-alert('Registration successful! You can now login.');
+alert('Demo registration successful!');
+document.getElementById('regName').value='';
+document.getElementById('regEmail').value='';
+document.getElementById('regPassword').value='';
 show('investorLogin');
 }
 
@@ -191,10 +236,12 @@ if(!user){
 alert('Incorrect email or password.');
 return;
 }
-
+currentInvestor=user.email;
 document.getElementById('welcome').innerText='Welcome, '+user.name+'!';
 document.getElementById('profileName').innerText='Name: '+user.name;
 document.getElementById('profileEmail').innerText='Email: '+user.email;
+document.getElementById('loginPassword').value='';
+loadMyRequests();
 show('investorDashboard');
 }
 
@@ -203,36 +250,113 @@ let username=document.getElementById('adminUser').value;
 let password=document.getElementById('adminPass').value;
 
 if(username==='admin'&&password==='admin123'){
-loadAdmin();
+document.getElementById('adminPass').value='';
+refreshAdmin();
 show('adminDashboard');
 }else{
 alert('Incorrect admin login.');
 }
 }
 
-function loadAdmin(){
+function refreshAdmin(){
 let users=getUsers();
+let requests=getRequests();
 document.getElementById('totalUsers').innerText=users.length;
-let list=document.getElementById('userList');
+document.getElementById('totalRequests').innerText=requests.length;
 
+let userList=document.getElementById('userList');
+userList.innerHTML='';
 if(users.length===0){
-list.innerHTML='No registered users yet.';
-return;
-}
-
-list.innerHTML='';
+userList.textContent='No registered investors yet.';
+}else{
 users.forEach(user=>{
-let p=document.createElement('p');
-p.textContent=user.name+' - '+user.email;
-list.appendChild(p);
+let div=document.createElement('div');
+div.className='item';
+div.textContent=user.name+' — '+user.email;
+userList.appendChild(div);
 });
 }
 
+let requestList=document.getElementById('requestList');
+requestList.innerHTML='';
+if(requests.length===0){
+requestList.textContent='No requests yet.';
+}else{
+requests.forEach(req=>{
+let div=document.createElement('div');
+div.className='item';
+div.textContent=req.type+' | ₱'+Number(req.amount).toLocaleString('en-PH')+' | '+req.email+' | '+req.date+' | '+req.status;
+requestList.appendChild(div);
+});
+}
+}
+
+function makeRequest(type){
+let field=type==='Deposit'?'depositAmount':'withdrawAmount';
+let amount=Number(document.getElementById(field).value);
+if(!currentInvestor){
+alert('Please login first.');
+return;
+}
+if(!Number.isFinite(amount)||amount<=0){
+alert('Please enter a valid amount.');
+return;
+}
+let requests=getRequests();
+requests.push({
+type:type,
+amount:amount,
+email:currentInvestor,
+date:new Date().toLocaleString(),
+status:'Demo request received'
+});
+localStorage.setItem('investmateRequests',JSON.stringify(requests));
+document.getElementById(field).value='';
+alert('Demo request recorded. No money has been transferred.');
+loadMyRequests();
+}
+
+function loadMyRequests(){
+let requests=getRequests().filter(r=>r.email===currentInvestor);
+let box=document.getElementById('myRequests');
+box.innerHTML='';
+if(requests.length===0){
+box.textContent='No requests yet.';
+return;
+}
+requests.forEach(req=>{
+let div=document.createElement('div');
+div.className='item';
+div.textContent=req.type+' | ₱'+Number(req.amount).toLocaleString('en-PH')+' | '+req.date+' | '+req.status;
+box.appendChild(div);
+});
+}
+
+function calculateInvestment(){
+let amount=Number(document.getElementById('calcAmount').value);
+let rate=Number(document.getElementById('calcRate').value);
+let years=Number(document.getElementById('calcYears').value);
+
+if(!Number.isFinite(amount)||!Number.isFinite(rate)||!Number.isFinite(years)||amount<=0||rate<0||years<=0){
+alert('Please enter valid amounts, rate and years.');
+return;
+}
+let total=amount*Math.pow(1+rate/100,years);
+let earnings=total-amount;
+let format=n=>'₱'+n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+document.getElementById('principal').innerText='Starting Amount: '+format(amount);
+document.getElementById('earnings').innerText='Illustrative Growth: '+format(earnings);
+document.getElementById('totalValue').innerText='Estimated Total: '+format(total);
+document.getElementById('calcResult').classList.remove('hidden');
+}
+
 function planInfo(){
-alert('This is a demonstration plan only. No money is collected or invested.');
+alert('Demo plan only. No money is collected or invested.');
 }
 
 function logout(){
+currentInvestor=null;
 show('home');
 }
 
