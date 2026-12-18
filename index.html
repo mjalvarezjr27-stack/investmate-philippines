@@ -14,11 +14,16 @@ header h2{margin:0}
 main{max-width:600px;margin:25px auto;padding:15px}
 .card{background:white;padding:22px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 10px #0001}
 input,button{width:100%;padding:13px;margin:7px 0;border-radius:7px;border:1px solid #ccd3d8;font-size:16px}
-button{background:#087b65;color:white;border:0;font-weight:bold}
+button{background:#087b65;color:white;border:0;font-weight:bold;cursor:pointer}
 button.secondary{background:#243b53}
+button.danger{background:#b42318}
+button:disabled{opacity:.6;cursor:not-allowed}
 .hidden{display:none}
 small{color:#64748b}
-#message{white-space:pre-wrap;color:#b42318}
+#message{white-space:pre-wrap;color:#b42318;margin-bottom:10px}
+.user-card{padding:12px;border-bottom:1px solid #ddd;overflow-wrap:anywhere}
+.status-active{color:#087b65;font-weight:bold}
+.status-suspended{color:#b42318;font-weight:bold}
 </style>
 </head>
 <body>
@@ -26,6 +31,7 @@ small{color:#64748b}
 <h2>InvestMate PH</h2>
 <small style="color:white">Your Personal Investment Simulator</small>
 </header>
+
 <main>
 <div id="message"></div>
 
@@ -76,26 +82,23 @@ small{color:#64748b}
 </div>
 <small>Simulation only. Not a real investment or guaranteed return.</small>
 </div>
+
 <div id="adminPanel" class="card hidden">
 <h3>Admin Dashboard</h3>
 <p>Administrator account detected.</p>
 <p id="adminInfo"></p>
-
 <hr>
 <h3>Registered Users</h3>
-<input
-id="searchUsers"
-type="text"
+<input id="searchUsers" type="text"
 placeholder="Search by name or email..."
 oninput="filterUsers()">
 <div class="card">
-  <h2 id="totalUsers">0</h2>
-  <p>Total Registered Users</p>
+<h2 id="totalUsers">0</h2>
+<p>Total Registered Users</p>
 </div>
 <button onclick="loadUsers()">Refresh Users</button>
 <div id="usersList">Loading users...</div>
 </div>
-
 
 <button class="secondary" onclick="logout()">Logout</button>
 </section>
@@ -104,7 +107,11 @@ oninput="filterUsers()">
 <script>
 const SUPABASE_URL = 'https://ajqypbethxdwuypugwll.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_92va2Yrh74lHU8_1d5uf4w_s1-9Tpmp';
+
 const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser = null;
+let currentProfile = null;
 
 function show(id){
 ['home','login','register','dashboard'].forEach(x=>{
@@ -116,6 +123,27 @@ document.getElementById('message').innerText='';
 
 function msg(text){
 document.getElementById('message').innerText=text;
+}
+
+async function ensureProfile(user,name){
+const {data,error}=await db.from('profiles')
+.select('id')
+.eq('id',user.id)
+.maybeSingle();
+
+if(error) throw error;
+
+if(!data){
+const {error:insertError}=await db.from('profiles').insert({
+id:user.id,
+full_name:name || user.user_metadata?.full_name || '',
+email:user.email,
+role:'user',
+account_status:'active'
+});
+
+if(insertError) throw insertError;
+}
 }
 
 async function register(){
@@ -136,8 +164,10 @@ options:{data:{full_name:name}}
 if(error){msg(error.message);return;}
 
 if(data.session){
+try{
 await ensureProfile(data.user,name);
 await loadDashboard(data.user);
+}catch(e){msg(e.message);}
 }else{
 msg('Registration submitted! Check your email to confirm your account, then log in.');
 show('login');
@@ -148,41 +178,73 @@ async function login(){
 const email=document.getElementById('loginEmail').value.trim();
 const password=document.getElementById('loginPassword').value;
 
+if(!email||!password){
+msg('Enter your email and password.');
+return;
+}
+
 const {data,error}=await db.auth.signInWithPassword({email,password});
+
 if(error){msg(error.message);return;}
+
 await loadDashboard(data.user);
 }
 
-async function ensureProfile(user,name){
-const {data}=await db.from('profiles')
-.select('id').eq('id',user.id).maybeSingle();
-
-if(!data){
-await db.from('profiles').insert({
-id:user.id,
-full_name:name || user.user_metadata?.full_name || '',
-email:user.email,
-role:'user'
-});
-}
-}
-
 async function loadDashboard(user){
+currentUser=user;
+
 const {data:profile,error}=await db.from('profiles')
 .select('id,full_name,email,role,created_at,account_status')
-.eq('id',user.id).maybeSingle();
+.eq('id',user.id)
+.maybeSingle();
 
-if(error){msg(error.message);return;}
+if(error){
+msg('Profile error: '+error.message);
+return;
+}
 
 if(!profile){
+try{
 await ensureProfile(user,'');
-return loadDashboard(user);
+const {data:newProfile,error:newError}=await db.from('profiles')
+.select('id,full_name,email,role,created_at,account_status')
+.eq('id',user.id)
+.maybeSingle();
+
+if(newError) throw newError;
+if(!newProfile) throw new Error('Profile could not be created.');
+return displayDashboard(newProfile);
+}catch(e){
+msg(e.message);
+return;
 }
+}
+
+displayDashboard(profile);
+}
+
+async function displayDashboard(profile){
+if(profile.account_status !== 'active'){
+await db.auth.signOut();
+currentUser=null;
+currentProfile=null;
+document.getElementById('dashboard').classList.add('hidden');
+document.getElementById('adminPanel').classList.add('hidden');
+show('login');
+msg('Your account is suspended or inactive. Please contact the administrator.');
+return;
+}
+
+currentProfile=profile;
 
 document.getElementById('welcome').innerText=
 'Welcome, '+(profile.full_name || 'Investor');
-document.getElementById('userEmail').innerText='Email: '+profile.email;
-document.getElementById('userRole').innerText='Account: '+profile.role;
+
+document.getElementById('userEmail').innerText=
+'Email: '+profile.email;
+
+document.getElementById('userRole').innerText=
+'Account: '+profile.role;
 
 if(profile.role==='admin'){
 document.getElementById('adminPanel').classList.remove('hidden');
@@ -192,73 +254,131 @@ await loadUsers();
 }else{
 document.getElementById('adminPanel').classList.add('hidden');
 }
+
 show('dashboard');
 }
 
-
 async function loadUsers(){
-  const container=document.getElementById('usersList');
-  container.textContent='Loading users...';
+if(!currentProfile || currentProfile.role!=='admin'){
+msg('Admin access required.');
+return;
+}
 
-  const {data,error}=await db
-    .from('profiles')
-    .select('id,full_name,email,role')
-    .order('full_name',{ascending:true});
+const container=document.getElementById('usersList');
+container.textContent='Loading users...';
 
-  if(error){
-    container.textContent='Error: '+error.message;
-    return;
-  }
+const {data,error}=await db.from('profiles')
+.select('id,full_name,email,role,created_at,account_status')
+.order('full_name',{ascending:true});
 
-  container.replaceChildren();
+if(error){
+container.textContent='Error: '+error.message;
+return;
+}
 
- document.getElementById('totalUsers').innerText=data.length; if(!data || data.length===0){
-    container.textContent='No registered users found.';
-    return;
-  }
+container.replaceChildren();
 
-  data.forEach(user=>{
-    const card=document.createElement('div');
-    card.style.padding='12px';
-    card.style.borderBottom='1px solid #ddd';
+if(!data || data.length===0){
+document.getElementById('totalUsers').innerText='0';
+container.textContent='No registered users found.';
+return;
+}
 
-    const name=document.createElement('strong');
-    name.textContent=user.full_name || 'No name';
+document.getElementById('totalUsers').innerText=data.length;
 
-    const email=document.createElement('p');
-    email.textContent='Email: '+(user.email || 'No email');
+data.forEach(user=>{
+const card=document.createElement('div');
+card.className='user-card';
 
-    const role=document.createElement('small');
-    role.textContent='Role: '+user.role;
+const name=document.createElement('strong');
+name.textContent=user.full_name || 'No name';
+
+const email=document.createElement('p');
+email.textContent='Email: '+(user.email || 'No email');
+
+const role=document.createElement('small');
+role.textContent='Role: '+user.role;
+role.style.display='block';
+
 const status=document.createElement('small');
-status.textContent='Status: '+user.account_status;
+status.textContent='Status: '+(user.account_status || 'unknown');
+status.className=user.account_status==='active'
+?'status-active':'status-suspended';
 status.style.display='block';
+
 const userId=document.createElement('small');
 userId.textContent='User ID: '+user.id;
 userId.style.display='block';
 userId.style.wordBreak='break-all';
 
-     const date=document.createElement('small');
-date.textContent='Registered: '+new Date(user.created_at).toLocaleDateString('en-PH');
+const date=document.createElement('small');
+date.textContent='Registered: '+(user.created_at
+?new Date(user.created_at).toLocaleDateString('en-PH')
+:'Not available');
 date.style.display='block';
 
 card.append(name,email,role,status,userId,date);
-    
-    container.appendChild(card);
-  });
+
+if(user.role!=='admin' && user.id!==currentUser.id){
+const button=document.createElement('button');
+
+if(user.account_status==='active'){
+button.textContent='Suspend Account';
+button.className='danger';
+button.onclick=()=>setAccountStatus(user.id,'suspended');
+}else{
+button.textContent='Activate Account';
+button.className='';
+button.onclick=()=>setAccountStatus(user.id,'active');
+}
+
+card.appendChild(button);
+}
+
+container.appendChild(card);
+});
+
+filterUsers();
+}
+
+async function setAccountStatus(userId,status){
+if(!currentProfile || currentProfile.role!=='admin'){
+msg('Admin access required.');
+return;
+}
+
+const action=status==='suspended'?'suspend':'activate';
+
+if(!confirm('Are you sure you want to '+action+' this account?')){
+return;
+}
+
+const {error}=await db.rpc('admin_set_account_status',{
+p_user_id:userId,
+p_status:status
+});
+
+if(error){
+alert('Update failed: '+error.message);
+return;
+}
+
+alert('Account successfully '+action+'d.');
+await loadUsers();
 }
 
 function filterUsers(){
-  const search=document.getElementById('searchUsers')
-    .value.toLowerCase().trim();
+const search=document.getElementById('searchUsers').value
+.toLowerCase().trim();
 
-  const cards=document.querySelectorAll('#usersList > div');
+const cards=document.querySelectorAll('#usersList > div');
 
-  cards.forEach(card=>{
-    const text=card.innerText.toLowerCase();
-    card.style.display=text.includes(search)?'':'none';
-  });
+cards.forEach(card=>{
+const text=card.innerText.toLowerCase();
+card.style.display=text.includes(search)?'':'none';
+});
 }
+
 function calculate(){
 const amount=Number(document.getElementById('principal').value);
 const rate=Number(document.getElementById('rate').value);
@@ -272,25 +392,40 @@ return;
 
 const total=amount*Math.pow(1+rate/100,years);
 const earnings=total-amount;
+
 const format=n=>'₱'+n.toLocaleString('en-PH',{
-minimumFractionDigits:2,maximumFractionDigits:2
+minimumFractionDigits:2,
+maximumFractionDigits:2
 });
 
 document.getElementById('earnings').innerText=
 'Illustrative Growth: '+format(earnings);
+
 document.getElementById('totalValue').innerText=
 'Estimated Total: '+format(total);
+
 document.getElementById('calcResult').classList.remove('hidden');
 }
 
 async function logout(){
 await db.auth.signOut();
+currentUser=null;
+currentProfile=null;
+document.getElementById('adminPanel').classList.add('hidden');
 show('home');
 }
 
 (async()=>{
-const {data}=await db.auth.getSession();
-if(data.session) await loadDashboard(data.session.user);
+const {data,error}=await db.auth.getSession();
+
+if(error){
+msg(error.message);
+return;
+}
+
+if(data.session){
+await loadDashboard(data.session.user);
+}
 })();
 </script>
 </body>
