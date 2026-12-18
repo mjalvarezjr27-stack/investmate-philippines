@@ -286,8 +286,9 @@ await loadUsers();
 }else{
 document.getElementById('adminPanel').classList.add('hidden');
 }
-
 show('dashboard');
+await loadInvestments();
+
 }
 
 async function loadUsers(){
@@ -437,6 +438,100 @@ document.getElementById('totalValue').innerText=
 'Estimated Total: '+format(total);
 
 document.getElementById('calcResult').classList.remove('hidden');
+}
+
+
+async function loadInvestments(){
+    if(!currentUser) return;
+
+    const list=document.getElementById('investmentList');
+    list.textContent='Loading investments...';
+
+    const {data,error}=await db.from('investments')
+        .select('*')
+        .eq('user_id',currentUser.id)
+        .order('investment_date',{ascending:false});
+
+    if(error){
+        list.textContent='Error: '+error.message;
+        return;
+    }
+
+    list.replaceChildren();
+
+    let total=0;
+
+    if(!data || data.length===0){
+        list.textContent='No investments yet.';
+    }else{
+        data.forEach(item=>{
+            const amount=Number(item.amount);
+            total+=amount;
+
+            const entry=document.createElement('div');
+            entry.className='user-card';
+
+            const name=document.createElement('strong');
+            name.textContent=item.investment_name;
+
+            const details=document.createElement('p');
+            details.textContent=
+                item.investment_category+' | ₱'+amount.toLocaleString('en-PH',{
+                    minimumFractionDigits:2,
+                    maximumFractionDigits:2
+                });
+
+            const date=document.createElement('small');
+            date.textContent='Date: '+item.investment_date;
+
+            entry.append(name,details,date);
+            list.appendChild(entry);
+        });
+    }
+
+    document.getElementById('portfolioTotal').textContent=
+        '₱'+total.toLocaleString('en-PH',{
+            minimumFractionDigits:2,
+            maximumFractionDigits:2
+        });
+}
+
+async function addInvestment(){
+    if(!currentUser){
+        msg('Please log in first.');
+        return;
+    }
+
+    const name=document.getElementById('investmentName').value.trim();
+    const category=document.getElementById('investmentCategory').value;
+    const amount=Number(document.getElementById('investmentAmount').value);
+    const date=document.getElementById('investmentDate').value;
+
+    if(!name || !Number.isFinite(amount) || amount<=0 || !date){
+        msg('Please complete all investment details.');
+        return;
+    }
+
+    const {error}=await db.from('investments').insert({
+        user_id:currentUser.id,
+        investment_name:name,
+        investment_category:category,
+        amount:amount,
+        investment_date:date
+    });
+
+    if(error){
+        msg('Investment save failed: '+error.message);
+        return;
+    }
+
+    document.getElementById('investmentName').value='';
+    document.getElementById('investmentAmount').value='';
+    document.getElementById('investmentDate').value='';
+
+    msg('Investment successfully saved!');
+
+    await loadInvestments();
 }
 
 async function logout(){
