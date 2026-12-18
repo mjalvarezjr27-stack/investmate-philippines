@@ -83,6 +83,10 @@ small{color:#64748b}
 
 <hr>
 <h3>Registered Users</h3>
+<div class="card">
+  <h2 id="totalUsers">0</h2>
+  <p>Total Registered Users</p>
+</div>
 <button onclick="loadUsers()">Refresh Users</button>
 <div id="usersList">Loading users...</div>
 </div>
@@ -203,7 +207,7 @@ async function loadUsers(){
 
   container.replaceChildren();
 
-  if(!data || data.length===0){
+ document.getElementById('totalUsers').innerText=data.length; if(!data || data.length===0){
     container.textContent='No registered users found.';
     return;
   }
