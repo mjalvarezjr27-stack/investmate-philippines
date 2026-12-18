@@ -76,12 +76,17 @@ small{color:#64748b}
 </div>
 <small>Simulation only. Not a real investment or guaranteed return.</small>
 </div>
-
 <div id="adminPanel" class="card hidden">
 <h3>Admin Dashboard</h3>
 <p>Administrator account detected.</p>
 <p id="adminInfo"></p>
+
+<hr>
+<h3>Registered Users</h3>
+<button onclick="loadUsers()">Refresh Users</button>
+<div id="usersList">Loading users...</div>
 </div>
+
 
 <button class="secondary" onclick="logout()">Logout</button>
 </section>
@@ -174,12 +179,53 @@ if(profile.role==='admin'){
 document.getElementById('adminPanel').classList.remove('hidden');
 document.getElementById('adminInfo').innerText=
 'Logged in as administrator: '+profile.email;
+await loadUsers();
 }else{
 document.getElementById('adminPanel').classList.add('hidden');
 }
 show('dashboard');
 }
 
+
+async function loadUsers(){
+  const container=document.getElementById('usersList');
+  container.textContent='Loading users...';
+
+  const {data,error}=await db
+    .from('profiles')
+    .select('id,full_name,email,role')
+    .order('full_name',{ascending:true});
+
+  if(error){
+    container.textContent='Error: '+error.message;
+    return;
+  }
+
+  container.replaceChildren();
+
+  if(!data || data.length===0){
+    container.textContent='No registered users found.';
+    return;
+  }
+
+  data.forEach(user=>{
+    const card=document.createElement('div');
+    card.style.padding='12px';
+    card.style.borderBottom='1px solid #ddd';
+
+    const name=document.createElement('strong');
+    name.textContent=user.full_name || 'No name';
+
+    const email=document.createElement('p');
+    email.textContent='Email: '+(user.email || 'No email');
+
+    const role=document.createElement('small');
+    role.textContent='Role: '+user.role;
+
+    card.append(name,email,role);
+    container.appendChild(card);
+  });
+}
 function calculate(){
 const amount=Number(document.getElementById('principal').value);
 const rate=Number(document.getElementById('rate').value);
