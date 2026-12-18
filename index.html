@@ -83,6 +83,11 @@ small{color:#64748b}
 
 <hr>
 <h3>Registered Users</h3>
+<input
+id="searchUsers"
+type="text"
+placeholder="Search by name or email..."
+oninput="filterUsers()">
 <div class="card">
   <h2 id="totalUsers">0</h2>
   <p>Total Registered Users</p>
@@ -228,6 +233,18 @@ async function loadUsers(){
 
     card.append(name,email,role);
     container.appendChild(card);
+  });
+}
+
+function filterUsers(){
+  const search=document.getElementById('searchUsers')
+    .value.toLowerCase().trim();
+
+  const cards=document.querySelectorAll('#usersList > div');
+
+  cards.forEach(card=>{
+    const text=card.innerText.toLowerCase();
+    card.style.display=text.includes(search)?'':'none';
   });
 }
 function calculate(){
