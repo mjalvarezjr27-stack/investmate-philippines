@@ -230,8 +230,13 @@ async function loadUsers(){
 
     const role=document.createElement('small');
     role.textContent='Role: '+user.role;
+const userId=document.createElement('small');
+userId.textContent='User ID: '+user.id;
+userId.style.display='block';
+userId.style.wordBreak='break-all';
 
-    card.append(name,email,role);
+     card.append(name,email,role,userId);
+    
     container.appendChild(card);
   });
 }
