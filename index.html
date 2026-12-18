@@ -169,7 +169,7 @@ role:'user'
 
 async function loadDashboard(user){
 const {data:profile,error}=await db.from('profiles')
-.select('id,full_name,email,role')
+.select('id,full_name,email,role,created_at')
 .eq('id',user.id).maybeSingle();
 
 if(error){msg(error.message);return;}
@@ -235,7 +235,11 @@ userId.textContent='User ID: '+user.id;
 userId.style.display='block';
 userId.style.wordBreak='break-all';
 
-     card.append(name,email,role,userId);
+     const date=document.createElement('small');
+date.textContent='Registered: '+new Date(user.created_at).toLocaleDateString('en-PH');
+date.style.display='block';
+
+card.append(name,email,role,userId,date);
     
     container.appendChild(card);
   });
