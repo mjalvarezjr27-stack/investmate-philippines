@@ -169,7 +169,7 @@ role:'user'
 
 async function loadDashboard(user){
 const {data:profile,error}=await db.from('profiles')
-.select('id,full_name,email,role,created_at')
+.select('id,full_name,email,role,created_at,account_status')
 .eq('id',user.id).maybeSingle();
 
 if(error){msg(error.message);return;}
@@ -230,6 +230,9 @@ async function loadUsers(){
 
     const role=document.createElement('small');
     role.textContent='Role: '+user.role;
+const status=document.createElement('small');
+status.textContent='Status: '+user.account_status;
+status.style.display='block';
 const userId=document.createElement('small');
 userId.textContent='User ID: '+user.id;
 userId.style.display='block';
@@ -239,7 +242,7 @@ userId.style.wordBreak='break-all';
 date.textContent='Registered: '+new Date(user.created_at).toLocaleDateString('en-PH');
 date.style.display='block';
 
-card.append(name,email,role,userId,date);
+card.append(name,email,role,status,userId,date);
     
     container.appendChild(card);
   });
