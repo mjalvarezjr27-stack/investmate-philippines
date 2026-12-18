@@ -1,22 +1,218 @@
--amount;
-let format=n=>'₱'+n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 
-document.getElementById('principal').innerText='Starting Amount: '+format(amount);
-document.getElementById('earnings').innerText='Illustrative Growth: '+format(earnings);
-document.getElementById('totalValue').innerText='Estimated Total: '+format(total);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvestMate PH</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f4;color:#172638}
+header{background:#10243b;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:600px;margin:25px auto;padding:15px}
+.card{background:white;padding:22px;border-radius:12px;margin-bottom:18px;box-shadow:0 2px 10px #0001}
+input,button{width:100%;padding:13px;margin:7px 0;border-radius:7px;border:1px solid #ccd3d8;font-size:16px}
+button{background:#087b65;color:white;border:0;font-weight:bold}
+button.secondary{background:#243b53}
+.hidden{display:none}
+small{color:#64748b}
+#message{white-space:pre-wrap;color:#b42318}
+</style>
+</head>
+<body>
+<header>
+<h2>InvestMate PH</h2>
+<small style="color:white">Your Personal Investment Simulator</small>
+</header>
+<main>
+<div id="message"></div>
+
+<section id="home" class="card">
+<h2>Welcome to InvestMate PH</h2>
+<p>Explore and calculate illustrative investment growth.</p>
+<button onclick="show('login')">Login</button>
+<button class="secondary" onclick="show('register')">Create Account</button>
+</section>
+
+<section id="register" class="card hidden">
+<h2>Create Account</h2>
+<input id="regName" placeholder="Full Name">
+<input id="regEmail" type="email" placeholder="Email Address">
+<input id="regPassword" type="password" placeholder="Password (minimum 6 characters)">
+<button onclick="register()">Register</button>
+<button class="secondary" onclick="show('home')">Back</button>
+</section>
+
+<section id="login" class="card hidden">
+<h2>Login</h2>
+<input id="loginEmail" type="email" placeholder="Email Address">
+<input id="loginPassword" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<button class="secondary" onclick="show('home')">Back</button>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h2>My Dashboard</h2>
+<p id="welcome"></p>
+<p id="userEmail"></p>
+<p id="userRole"></p>
+</div>
+
+<div class="card">
+<h3>Investment Calculator</h3>
+<label>Starting Amount (₱)</label>
+<input id="principal" type="number" min="1" placeholder="Example: 10000">
+<label>Illustrative Annual Rate (%)</label>
+<input id="rate" type="number" min="0" max="100" placeholder="Example: 5">
+<label>Number of Years</label>
+<input id="years" type="number" min="1" max="50" placeholder="Example: 3">
+<button onclick="calculate()">Calculate</button>
+<div id="calcResult" class="hidden">
+<p id="earnings"></p>
+<p id="totalValue"></p>
+</div>
+<small>Simulation only. Not a real investment or guaranteed return.</small>
+</div>
+
+<div id="adminPanel" class="card hidden">
+<h3>Admin Dashboard</h3>
+<p>Administrator account detected.</p>
+<p id="adminInfo"></p>
+</div>
+
+<button class="secondary" onclick="logout()">Logout</button>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = 'https://ajqypbethxdwuypugwll.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_92va2Yrh74lHU8_1d5uf4w_s1-9Tpmp';
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+function show(id){
+['home','login','register','dashboard'].forEach(x=>{
+document.getElementById(x).classList.add('hidden');
+});
+document.getElementById(id).classList.remove('hidden');
+document.getElementById('message').innerText='';
+}
+
+function msg(text){
+document.getElementById('message').innerText=text;
+}
+
+async function register(){
+const name=document.getElementById('regName').value.trim();
+const email=document.getElementById('regEmail').value.trim();
+const password=document.getElementById('regPassword').value;
+
+if(!name||!email||password.length<6){
+msg('Enter your name, valid email and password of at least 6 characters.');
+return;
+}
+
+const {data,error}=await db.auth.signUp({
+email,password,
+options:{data:{full_name:name}}
+});
+
+if(error){msg(error.message);return;}
+
+if(data.session){
+await ensureProfile(data.user,name);
+await loadDashboard(data.user);
+}else{
+msg('Registration submitted! Check your email to confirm your account, then log in.');
+show('login');
+}
+}
+
+async function login(){
+const email=document.getElementById('loginEmail').value.trim();
+const password=document.getElementById('loginPassword').value;
+
+const {data,error}=await db.auth.signInWithPassword({email,password});
+if(error){msg(error.message);return;}
+await loadDashboard(data.user);
+}
+
+async function ensureProfile(user,name){
+const {data}=await db.from('profiles')
+.select('id').eq('id',user.id).maybeSingle();
+
+if(!data){
+await db.from('profiles').insert({
+id:user.id,
+full_name:name || user.user_metadata?.full_name || '',
+email:user.email,
+role:'user'
+});
+}
+}
+
+async function loadDashboard(user){
+const {data:profile,error}=await db.from('profiles')
+.select('id,full_name,email,role')
+.eq('id',user.id).maybeSingle();
+
+if(error){msg(error.message);return;}
+
+if(!profile){
+await ensureProfile(user,'');
+return loadDashboard(user);
+}
+
+document.getElementById('welcome').innerText=
+'Welcome, '+(profile.full_name || 'Investor');
+document.getElementById('userEmail').innerText='Email: '+profile.email;
+document.getElementById('userRole').innerText='Account: '+profile.role;
+
+if(profile.role==='admin'){
+document.getElementById('adminPanel').classList.remove('hidden');
+document.getElementById('adminInfo').innerText=
+'Logged in as administrator: '+profile.email;
+}else{
+document.getElementById('adminPanel').classList.add('hidden');
+}
+show('dashboard');
+}
+
+function calculate(){
+const amount=Number(document.getElementById('principal').value);
+const rate=Number(document.getElementById('rate').value);
+const years=Number(document.getElementById('years').value);
+
+if(amount<=0||rate<0||rate>100||years<=0||years>50||
+!Number.isFinite(amount+rate+years)){
+alert('Please enter valid amounts, rate and years.');
+return;
+}
+
+const total=amount*Math.pow(1+rate/100,years);
+const earnings=total-amount;
+const format=n=>'₱'+n.toLocaleString('en-PH',{
+minimumFractionDigits:2,maximumFractionDigits:2
+});
+
+document.getElementById('earnings').innerText=
+'Illustrative Growth: '+format(earnings);
+document.getElementById('totalValue').innerText=
+'Estimated Total: '+format(total);
 document.getElementById('calcResult').classList.remove('hidden');
 }
 
-function planInfo(){
-alert('Demo plan only. No money is collected or invested.');
-}
-
-function logout(){
-currentInvestor=null;
+async function logout(){
+await db.auth.signOut();
 show('home');
 }
 
-show('home');
+(async()=>{
+const {data}=await db.auth.getSession();
+if(data.session) await loadDashboard(data.session.user);
+})();
 </script>
 </body>
 </html>
