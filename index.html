@@ -100,6 +100,38 @@ oninput="filterUsers()">
 <div id="usersList">Loading users...</div>
 </div>
 
+<div id="portfolioPanel" class="card">
+<h3>My Investment Portfolio</h3>
+
+<label>Investment Name</label>
+<input id="investmentName" placeholder="Example: Pag-IBIG MP2">
+
+<label>Investment Category</label>
+<select id="investmentCategory">
+<option value="Stocks">Stocks</option>
+<option value="Bonds">Bonds</option>
+<option value="Mutual Funds">Mutual Funds</option>
+<option value="UITF">UITF</option>
+<option value="MP2">Pag-IBIG MP2</option>
+<option value="Other">Other</option>
+</select>
+
+<label>Amount Invested (₱)</label>
+<input id="investmentAmount" type="number" min="1" placeholder="Example: 10000">
+
+<label>Investment Date</label>
+<input id="investmentDate" type="date">
+
+<button onclick="addInvestment()">Add Investment</button>
+
+<hr>
+
+<h3>Total Portfolio</h3>
+<h2 id="portfolioTotal">₱0.00</h2>
+
+<h3>Investment History</h3>
+<div id="investmentList">Loading investments...</div>
+</div>
 <button class="secondary" onclick="logout()">Logout</button>
 </section>
 </main>
